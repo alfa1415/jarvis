@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02080d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>J.A.R.V.I.S.</title>
+<style>
+:root{--c:#4df0ff;--c2:#0a8da0;--bg:#02080d;--panel:rgba(10,40,52,.55);--warn:#ffb347;--ok:#7dff9a;--ink:#d9fbff;--line:rgba(77,240,255,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{background:radial-gradient(circle at 50% 12%,#07202b,var(--bg) 70%) var(--bg);color:var(--c);font-family:"Segoe UI",system-ui,Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;
+  padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+h1{letter-spacing:.5em;font-weight:300;font-size:1rem;opacity:.8;text-align:center;padding-left:.5em}
+.core{position:relative;width:140px;height:140px;margin:2px 0;flex:none}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 18px var(--c),inset 0 0 18px var(--c2)}
+.r1{border-style:dashed;animation:spin 14s linear infinite}
+.r2{inset:13px;border-color:var(--c2);border-width:6px;border-style:dotted;animation:spin 8s linear infinite reverse}
+.r3{inset:32px;animation:spin 5s linear infinite;border-top-color:transparent;border-bottom-color:transparent}
+.dot{position:absolute;inset:51px;border-radius:50%;background:radial-gradient(circle,#fff,var(--c) 45%,transparent 72%);animation:pulse 2.4s ease-in-out infinite}
+.core.listening .dot{animation-duration:.7s;background:radial-gradient(circle,#fff,var(--ok) 45%,transparent 72%)}
+.core.listening .ring{border-color:var(--ok);box-shadow:0 0 22px var(--ok)}
+.core.speaking .dot{animation-duration:.45s}
+.core.speaking .r1{animation-duration:3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.75}}
+@media(prefers-reduced-motion:reduce){.ring,.dot{animation:none!important}}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%;max-width:980px}
+@media(min-width:800px){.grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--c2);border-radius:10px;padding:12px;min-width:0}
+.panel h2,summary{font-size:.7rem;letter-spacing:.3em;font-weight:400;opacity:.75;margin-bottom:8px;list-style:none;cursor:pointer}
+summary{margin:0}
+details[open] summary{margin-bottom:10px}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+#log{height:46vh;min-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.m{padding:8px 11px;border-radius:8px;max-width:92%;line-height:1.4;font-size:.95rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.j{background:rgba(77,240,255,.1);border-left:3px solid var(--c);align-self:flex-start;color:var(--ink)}
+.u{background:rgba(255,255,255,.07);border-right:3px solid #fff;color:#fff;align-self:flex-end}
+.m a{color:var(--ok);font-weight:600;text-decoration:none}
+.bar{display:flex;gap:8px;margin-top:10px}
+input[type=text]{flex:1;background:rgba(0,0,0,.4);border:1px solid var(--c2);border-radius:8px;color:#fff;padding:11px;font-size:1rem;font-family:inherit;outline:none;min-width:0}
+input[type=text]:focus{border-color:var(--c);box-shadow:0 0 8px var(--c2)}
+select{width:100%;background:rgba(0,0,0,.5);border:1px solid var(--c2);border-radius:8px;color:#fff;padding:9px;font-size:.9rem;font-family:inherit}
+input[type=range]{width:100%;accent-color:var(--c)}
+button{background:rgba(77,240,255,.12);border:1px solid var(--c);color:var(--c);border-radius:8px;padding:0 14px;font-size:1rem;font-family:inherit;cursor:pointer;min-height:44px}
+button:active{background:rgba(77,240,255,.3)}
+button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+button.on{background:var(--c);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:34px;font-size:.8rem;padding:0 10px}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:.9rem;color:var(--ink)}
+#clock{font-size:2rem;font-weight:200;text-align:center;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+#dt{text-align:center;opacity:.7;font-size:.85rem;margin-bottom:8px;color:var(--ink)}
+ul{list-style:none;font-size:.88rem}
+li{padding:4px 0;color:var(--ink);overflow-wrap:anywhere}
+li.empty{opacity:.5}
+li.task{cursor:pointer}
+li.done{text-decoration:line-through;opacity:.55}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.85rem;color:var(--ink);margin:6px 0}
+.warn{color:var(--warn)}
+</style>
+</head>
+<body>
+<h1>J.A.R.V.I.S.</h1>
+<div class="core" id="core"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div class="dot"></div></div>
+
+<div class="grid">
+  <div class="panel">
+    <h2>İLETİŞİM</h2>
+    <div id="log" aria-live="polite"></div>
+    <div class="bar">
+      <input type="text" id="inp" placeholder="Bir komut yazın veya söyleyin…" autocomplete="off" enterkeyhint="send">
+      <button id="mic" title="Konuş">🎤</button>
+      <button id="send" title="Gönder">➤</button>
+    </div>
+    <div class="chips">
+      <button id="always">Hep dinle: kapalı</button>
+      <button id="voice" class="on">Sesli yanıt: açık</button>
+      <button data-q="saat kaç">Saat</button>
+      <button data-q="hava durumu">Hava</button>
+      <button data-q="namaz vakitleri">Namaz</button>
+      <button data-q="döviz kurları">Döviz</button>
+      <button data-q="yardım">Yardım</button>
+      <button id="install" style="display:none">📲 Yükle</button>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="panel">
+      <h2>SİSTEM</h2>
+      <div id="clock">--:--:--</div>
+      <div id="dt"></div>
+      <div class="stat"><span>Bağlantı</span><span id="net">-</span></div>
+      <div class="stat"><span>Pil</span><span id="bat">-</span></div>
+      <div class="stat"><span>Ses tanıma</span><span id="srs">-</span></div>
+    </div>
+    <div class="panel"><h2>ZAMANLAYICILAR</h2><ul id="timers"></ul></div>
+    <div class="panel"><h2>GÖREVLER (dokun: tamamla)</h2><ul id="tasks"></ul></div>
+    <div class="panel"><h2>NOTLAR</h2><ul id="notes"></ul></div>
+    <div class="panel"><details>
+      <summary>AYARLAR</summary>
+      <div class="row"><span>Konuşma hızı</span><b id="rateVal">1.2</b></div>
+      <input type="range" id="rate" min="0.8" max="2" step="0.05" value="1.2">
+      <div class="row"><span>Ses</span></div>
+      <select id="voiceSel"></select>
+      <div class="chips">
+        <button id="testVoice">Sesi dene</button>
+        <button id="notif">Bildirimlere izin ver</button>
+        <button id="wake">Ekran açık: kapalı</button>
+      </div>
+    </details></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('jv_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('jv_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const cfg = Object.assign({rate: 1.2, voice: '', on: true}, store.get('cfg', {}));
+let notes = store.get('notes', []), tasks = store.get('tasks', []), hist = store.get('hist', []);
+let listening = false, speaking = false, always = false, rec = null, wakeLock = null, swStart = null, batt = null, voices = [];
+const timers = [];
+const saveCfg = () => store.set('cfg', cfg);
+
+/* ---------- yardımcılar ---------- */
+function fold(s) {
+  return s.toLocaleLowerCase('tr')
+    .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g')
+    .replace(/[’']/g,' ').replace(/[^a-z0-9\s+\-*/().,%^:]/g,' ').replace(/\s+/g,' ').trim();
+}
+const fmt = n => Number(n).toLocaleString('tr-TR', {maximumFractionDigits: 4});
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const greet = () => { const h = new Date().getHours(); return h < 6 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar'; };
+const NUM = {bir:1,iki:2,uc:3,dort:4,bes:5,alti:6,yedi:7,sekiz:8,dokuz:9,on:10,onbes:15,yirmi:20,otuz:30,kirk:40,elli:50,altmis:60,yuz:100,bin:1000};
+const numWords = t => t.split(' ').map(w => NUM[w] !== undefined ? NUM[w] : w).join(' ');
+const fmtSec = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+async function jget(url) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+function getPos() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('konum yok'));
+    navigator.geolocation.getCurrentPosition(p => res(p.coords), rej, {timeout: 8000, maximumAge: 600000});
+  });
+}
+
+/* ---------- ekran ---------- */
+function scrollLog() { const l = $('#log'); l.scrollTop = l.scrollHeight; }
+function log(cls, text, persist = true) {
+  const d = document.createElement('div');
+  d.className = 'm ' + cls; d.textContent = text;
+  $('#log').appendChild(d); scrollLog();
+  if (persist) { hist.push({c: cls, t: text}); hist = hist.slice(-40); store.set('hist', hist); }
+  return d;
+}
+function addLink(url, label) {
+  if (!/^(https:|tel:|mailto:)/.test(url)) return;
+  const d = document.createElement('div'); d.className = 'm j';
+  const a = document.createElement('a');
+  a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '↗ ' + label;
+  d.appendChild(a); $('#log').appendChild(d); scrollLog();
+}
+function openUrl(url, label) {
+  let w = null;
+  if (/^https:/.test(url)) { try { w = window.open(url, '_blank'); } catch (e) {} }
+  if (!w) addLink(url, label);
+}
+function setState() {
+  $('#core').className = 'core' + (speaking ? ' speaking' : listening ? ' listening' : '');
+  $('#mic').classList.toggle('on', listening && !always);
+}
+function fillList(el, items, emptyText, onTap) {
+  el.textContent = '';
+  if (!items.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = emptyText; el.appendChild(li); return; }
+  items.forEach((it, i) => {
+    const li = document.createElement('li'); li.textContent = it.text;
+    if (it.cls) li.className = it.cls;
+    if (onTap) li.onclick = () => onTap(i);
+    el.appendChild(li);
+  });
+}
+const renderNotes = () => fillList($('#notes'), notes.map(n => ({text: '• ' + n})), 'Boş');
+const renderTasks = () => fillList($('#tasks'), tasks.map((k, i) => ({text: (k.d ? '✓ ' : '○ ') + (i + 1) + '. ' + k.t, cls: 'task' + (k.d ? ' done' : '')})), 'Boş', i => { tasks[i].d = !tasks[i].d; saveTasks(); });
+const renderTimers = () => fillList($('#timers'), timers.map(x => ({text: '⏱ ' + x.label + ' — ' + fmtSec((x.end - Date.now()) / 1000)})), 'Yok');
+function saveNotes() { store.set('notes', notes); renderNotes(); }
+function saveTasks() { store.set('tasks', tasks); renderTasks(); }
+
+/* ---------- ses çıkışı (hızlı konuşma) ---------- */
+function pickVoice() {
+  if (cfg.voice) { const v = voices.find(v => v.name === cfg.voice); if (v) return v; }
+  return voices.find(v => /^tr/i.test(v.lang));
+}
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  voices = speechSynthesis.getVoices();
+  const sel = $('#voiceSel'); sel.textContent = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Otomatik (Türkçe)'; sel.appendChild(o0);
+  voices.filter(v => /^tr/i.test(v.lang)).forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name; sel.appendChild(o); });
+  sel.value = cfg.voice;
+}
+function speak(text) {
+  if (!cfg.on || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const clean = text.replace(/https?:\/\/\S+/g, ' ').replace(/[•*_#↗✓○⏱]/g, ' ').replace(/\s*\n+\s*/g, '. ').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    const parts = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+    const chunks = []; let cur = '';
+    for (const p of parts) { if ((cur + p).length > 200 && cur) { chunks.push(cur); cur = p; } else cur += p; }
+    if (cur) chunks.push(cur);
+    const v = pickVoice(); let left = chunks.length;
+    chunks.forEach(c => {
+      const u = new SpeechSynthesisUtterance(c.trim());
+      u.lang = 'tr-TR'; u.rate = cfg.rate; u.pitch = 1;
+      if (v) u.voice = v;
+      u.onstart = () => { speaking = true; setState(); };
+      u.onend = u.onerror = () => { if (--left <= 0) { speaking = false; setState(); } };
+      speechSynthesis.speak(u);
+    });
+  } catch (e) {}
+}
+function say(text, spoken) { log('j', text); speak(spoken || text); }
+function beep() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .25, .5, .75].forEach(t => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(a.destination);
+      g.gain.setValueAtTime(.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .2);
+      o.start(a.currentTime + t); o.stop(a.currentTime + t + .22);
+    });
+  } catch (e) {}
+}
+async function notify(title, body) {
+  try {
+    if (!window.Notification || Notification.permission !== 'granted') return;
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) reg.showNotification(title, {body, icon: 'icon-192.png', vibrate: [200, 100, 200]});
+    else new Notification(title, {body});
+  } catch (e) {}
+}
+
+/* ---------- hesap makinesi (eval yok) ---------- */
+function calc(s) {
+  let i = 0;
+  const ws = () => { while (s[i] === ' ') i++; };
+  const post = v => { ws(); while (s[i] === '%') { i++; v /= 100; ws(); } return v; };
+  function num() { ws(); const st = i; while (/[0-9.]/.test(s[i] || '')) i++; if (st === i) throw 0; return parseFloat(s.slice(st, i)); }
+  function atom() {
+    ws();
+    if (s[i] === '-') { i++; return -atom(); }
+    if (s[i] === '(') { i++; const v = expr(); ws(); if (s[i] !== ')') throw 0; i++; return post(v); }
+    return post(num());
+  }
+  function pow() { const v = atom(); ws(); if (s[i] === '^') { i++; return Math.pow(v, pow()); } return v; }
+  function term() { let v = pow(); for (;;) { ws(); if (s[i] === '*') { i++; v *= pow(); } else if (s[i] === '/') { i++; v /= pow(); } else return v; } }
+  function expr() { let v = term(); for (;;) { ws(); if (s[i] === '+') { i++; v += term(); } else if (s[i] === '-') { i++; v -= term(); } else return v; } }
+  const v = expr(); ws(); if (i < s.length) throw 0; return v;
+}
+
+/* ---------- birimler ---------- */
+const UN = {};
+[['len','km',1000,'km',['km','kilometre']],['len','m',1,'m',['m','metre']],['len','cm',.01,'cm',['cm','santimetre','santim']],['len','mm',.001,'mm',['mm','milimetre']],
+ ['len','mil',1609.344,'mil',['mil','mile']],['len','ft',.3048,'fit',['ft','feet','fit','ayak']],['len','inc',.0254,'inç',['inc','inch']],
+ ['mass','kg',1,'kg',['kg','kilo','kilogram']],['mass','g',.001,'gram',['g','gram']],['mass','lb',.45359237,'pound',['lb','pound','libre']],['mass','oz',.028349523,'ons',['oz','ons']],['mass','ton',1000,'ton',['ton']],
+ ['vol','l',1,'litre',['l','lt','litre']],['vol','ml',.001,'ml',['ml','mililitre']],['vol','gal',3.785411784,'galon',['galon','gallon']],
+ ['spd','kmh',1/3.6,'km/saat',['km/h','kmh','km/s']],['spd','mph',.44704,'mil/saat',['mph']],['spd','ms',1,'m/sn',['m/s','ms']],
+ ['temp','c',0,'°C',['c','celsius','santigrat']],['temp','f',0,'°F',['f','fahrenheit']],['temp','k',0,'K',['k','kelvin']]
+].forEach(([cat, key, f, n, al]) => al.forEach(a => UN[a] = {cat, key, f, n}));
+function tempConv(v, a, b) {
+  const c = a === 'c' ? v : a === 'f' ? (v - 32) * 5 / 9 : v - 273.15;
+  return b === 'c' ? c : b === 'f' ? c * 9 / 5 + 32 : c + 273.15;
+}
+function convert(t) {
+  if (!/\b(kac|cevir|eder|yapar|olarak|kadar)\b/.test(t)) return null;
+  const tk = t.replace(/(\d)([a-z])/g, '$1 $2').replace(/,/g, '.').split(' ');
+  for (let i = 0; i < tk.length - 1; i++) {
+    if (!/^\d+(\.\d+)?$/.test(tk[i])) continue;
+    const a = UN[tk[i + 1]]; if (!a) continue;
+    for (let j = i + 2; j < tk.length; j++) {
+      const b = UN[tk[j]];
+      if (b && b.cat === a.cat && b.key !== a.key) {
+        const n = parseFloat(tk[i]);
+        const r = a.cat === 'temp' ? tempConv(n, a.key, b.key) : n * a.f / b.f;
+        return fmt(n) + ' ' + a.n + ' = ' + fmt(r) + ' ' + b.n;
+      }
+    }
+  }
+  return null;
+}
+
+/* ---------- döviz / kripto ---------- */
+const CUR = {dolar:'USD',usd:'USD',euro:'EUR',eur:'EUR',sterlin:'GBP',gbp:'GBP',lira:'TRY',tl:'TRY',frank:'CHF',yen:'JPY',ruble:'RUB',riyal:'SAR',dirhem:'AED'};
+const curTokens = t => t.split(' ').filter(w => CUR[w]).map(w => CUR[w]);
+const isCurrency = t => { const c = curTokens(t); return c.some(x => x !== 'TRY') || /\bdoviz\b/.test(t); };
+async function currency(t) {
+  const c = curTokens(t);
+  if (!c.length) {
+    const d = await jget('https://open.er-api.com/v6/latest/TRY'), r = d.rates;
+    return 'Güncel kurlar:\n• 1 dolar = ' + fmt(1 / r.USD) + ' TL\n• 1 euro = ' + fmt(1 / r.EUR) + ' TL\n• 1 sterlin = ' + fmt(1 / r.GBP) + ' TL';
+  }
+  const amt = parseFloat((t.replace(/,/g, '.').match(/\d+(?:\.\d+)?/) || ['1'])[0]);
+  const from = c[0]; let to = c.find((x, i) => i > 0 && x !== from) || (from === 'TRY' ? 'USD' : 'TRY');
+  const d = await jget('https://open.er-api.com/v6/latest/' + from);
+  const rate = d.rates && d.rates[to]; if (!rate) throw new Error('kur yok');
+  return fmt(amt) + ' ' + from + ' = ' + fmt(amt * rate) + ' ' + to;
+}
+const COINS = {bitcoin:'bitcoin',btc:'bitcoin',ethereum:'ethereum',eth:'ethereum',dogecoin:'dogecoin',solana:'solana'};
+async function crypto(t) {
+  const k = t.split(' ').find(w => COINS[w]); const id = COINS[k];
+  const d = await jget('https://api.coingecko.com/api/v3/simple/price?ids=' + id + '&vs_currencies=usd,try');
+  return id[0].toUpperCase() + id.slice(1) + ': ' + fmt(d[id].usd) + ' dolar, ' + fmt(d[id].try) + ' TL.';
+}
+
+/* ---------- hava, namaz, konum, bilgi ---------- */
+const WCODE = {0:'açık',1:'çoğunlukla açık',2:'parçalı bulutlu',3:'kapalı',45:'sisli',48:'sisli',51:'hafif çisenti',53:'çisenti',55:'yoğun çisenti',61:'hafif yağmurlu',63:'yağmurlu',65:'şiddetli yağmurlu',71:'hafif karlı',73:'karlı',75:'yoğun karlı',80:'hafif sağanak',81:'sağanak',82:'şiddetli sağanak',95:'gök gürültülü fırtına',96:'dolu ihtimalli fırtına',99:'dolu ihtimalli fırtına'};
+async function place(city) {
+  if (city) {
+    const g = await jget('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name=' + encodeURIComponent(city));
+    if (!g.results) throw new Error('yer yok');
+    const p = g.results[0]; return {lat: p.latitude, lon: p.longitude, name: p.name};
+  }
+  try { const c = await getPos(); return {lat: c.latitude, lon: c.longitude, name: 'Bulunduğunuz yer'}; }
+  catch (e) { return {lat: 41.0138, lon: 28.9497, name: 'İstanbul'}; }
+}
+const cityOf = t => t.replace(/\b(hava|durumu|durum|nasil|ne|bugun|su an|simdi|yarin|hafta|haftalik|5|gunluk|tahmin|tahmini|var|mi|yagmur|yagacak|sicaklik|kac|derece|da|de|icin|olacak|bu|namaz|vakitleri|vakti|vakitler|ezan|iftar|sahur|imsak|ikindi|yatsi|ogle|aksam|ne zaman|kacta|saat|ogrenmek|istiyorum|soyle|bana)\b/g, ' ').replace(/\s+/g, ' ').trim();
+async function weather(t) {
+  const city = cityOf(t), mode = /yarin/.test(t) ? 'tomorrow' : /hafta|5 gun/.test(t) ? 'week' : 'now';
+  let p; try { p = await place(city); } catch (e) { return city + ' adlı bir yer bulamadım.'; }
+  const w = await jget('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=7&timezone=auto');
+  const d = w.daily, c = w.current;
+  const day = i => (i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : new Date(d.time[i] + 'T12:00').toLocaleDateString('tr-TR', {weekday: 'long'})) + ': ' + (WCODE[d.weather_code[i]] || 'değişken') + ', ' + Math.round(d.temperature_2m_min[i]) + ' ile ' + Math.round(d.temperature_2m_max[i]) + ' derece, yağış ihtimali yüzde ' + (d.precipitation_probability_max[i] ?? 0) + '.';
+  if (mode === 'week') return p.name + ' için 5 günlük tahmin:\n' + [0, 1, 2, 3, 4].map(day).join('\n');
+  if (mode === 'tomorrow') return p.name + ' - ' + day(1);
+  return p.name + ': şu an ' + Math.round(c.temperature_2m) + ' derece, ' + (WCODE[c.weather_code] || 'değişken') + '. Hissedilen ' + Math.round(c.apparent_temperature) + ', nem yüzde ' + c.relative_humidity_2m + ', rüzgar ' + Math.round(c.wind_speed_10m) + ' kilometre/saat. Bugün ' + Math.round(d.temperature_2m_min[0]) + ' ile ' + Math.round(d.temperature_2m_max[0]) + ' derece, yağış ihtimali yüzde ' + (d.precipitation_probability_max[0] ?? 0) + '.';
+}
+async function prayer(t) {
+  const city = cityOf(t);
+  let url;
+  if (city) url = 'https://api.aladhan.com/v1/timingsByCity?method=13&country=Turkey&city=' + encodeURIComponent(city);
+  else { try { const c = await getPos(); url = 'https://api.aladhan.com/v1/timings?method=13&latitude=' + c.latitude + '&longitude=' + c.longitude; } catch (e) { url = 'https://api.aladhan.com/v1/timingsByCity?method=13&country=Turkey&city=Istanbul'; } }
+  const tm = (await jget(url)).data.timings;
+  if (/iftar/.test(t)) return 'İftar (akşam ezanı) ' + tm.Maghrib + '.';
+  if (/sahur|imsak/.test(t)) return 'İmsak ' + tm.Imsak + '.';
+  return 'Namaz vakitleri' + (city ? ' (' + city + ')' : '') + ':\n• İmsak ' + tm.Imsak + '\n• Güneş ' + tm.Sunrise + '\n• Öğle ' + tm.Dhuhr + '\n• İkindi ' + tm.Asr + '\n• Akşam ' + tm.Maghrib + '\n• Yatsı ' + tm.Isha;
+}
+async function whereAmI() {
+  const c = await getPos();
+  let name = '';
+  try { const r = await jget('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + c.latitude + '&longitude=' + c.longitude + '&localityLanguage=tr'); name = [r.locality, r.principalSubdivision].filter(Boolean).join(', '); } catch (e) {}
+  return {text: (name ? 'Şu an ' + name + ' civarındasınız.' : 'Konumunuz: ' + c.latitude.toFixed(4) + ', ' + c.longitude.toFixed(4) + '.'), open: {url: 'https://www.google.com/maps/search/?api=1&query=' + c.latitude + ',' + c.longitude, label: 'Haritada göster'}};
+}
+async function wiki(q) {
+  const d = await jget('https://tr.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=' + encodeURIComponent(q) + '&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&redirects=1&format=json&origin=*');
+  const pages = d.query && d.query.pages; if (!pages) return null;
+  const p = Object.values(pages)[0]; const ex = (p.extract || '').trim(); if (!ex) return null;
+  return {title: p.title, text: ex, url: 'https://tr.wikipedia.org/wiki/' + encodeURIComponent(p.title.replace(/ /g, '_'))};
+}
+const wikiQuery = raw => raw.replace(/\b(nedir|kimdir|nerededir|ne demek|hakkında bilgi ver|bilgi ver|anlatır mısın|anlat|söyler misin|bana)\b/gi, ' ').replace(/[?.!]/g, ' ').replace(/\s+/g, ' ').trim();
+async function askWiki(raw) {
+  const q = wikiQuery(raw);
+  if (!q) return 'Neyi araştırmamı istersiniz?';
+  const r = await wiki(q);
+  if (!r) return {text: '"' + q + '" için Wikipedia\'da bir şey bulamadım. Web\'de aramak için bağlantıya dokunun.', open: {url: 'https://www.google.com/search?q=' + encodeURIComponent(q), label: q + ' ara'}};
+  const first = r.text.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
+  return {text: r.title + ': ' + r.text, spoken: r.title + '. ' + first, link: {url: r.url, label: 'Wikipedia: ' + r.title}};
+}
+
+/* ---------- zaman ---------- */
+const WORLD = {tokyo:'Asia/Tokyo',londra:'Europe/London',london:'Europe/London','new york':'America/New_York',nyc:'America/New_York','los angeles':'America/Los_Angeles',paris:'Europe/Paris',berlin:'Europe/Berlin',roma:'Europe/Rome',madrid:'Europe/Madrid',amsterdam:'Europe/Amsterdam',moskova:'Europe/Moscow',dubai:'Asia/Dubai',pekin:'Asia/Shanghai',sangay:'Asia/Shanghai',sidney:'Australia/Sydney',seul:'Asia/Seoul',mumbai:'Asia/Kolkata',singapur:'Asia/Singapore',toronto:'America/Toronto','sao paulo':'America/Sao_Paulo',kahire:'Africa/Cairo',riyad:'Asia/Riyadh',mekke:'Asia/Riyadh',baku:'Asia/Baku',istanbul:'Europe/Istanbul',ankara:'Europe/Istanbul'};
+const worldKey = t => /\bsaat\b/.test(t) && !/zamanlayici|alarm|sayac/.test(t) ? Object.keys(WORLD).find(k => t.includes(k)) : undefined;
+function parseClock(t) {
+  let h = null, m = 0, x;
+  if ((x = t.match(/\b(\d{1,2})[:.](\d{2})\b/))) { h = +x[1]; m = +x[2]; }
+  else if ((x = t.match(/\b(\d{1,2})\s*(?:bucuk|buc)\b/))) { h = +x[1]; m = 30; }
+  else if ((x = t.match(/\b(\d{1,2})\s*(?:da|de|ta|te|ye|ya|e|a)\b/))) { h = +x[1]; }
+  if (h === null || h > 23 || m > 59) return null;
+  if (/aksam|ogleden sonra|gece/.test(t) && h < 12) h += 12;
+  return {h, m};
+}
+function parseDate(t) {
+  const m = t.match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/); if (!m) return null;
+  const d = new Date(+m[3], +m[2] - 1, +m[1]); return isNaN(d) ? null : d;
+}
+function daysLeft(t) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (/yas hesapla|kac yasinda/.test(t)) {
+    const b = parseDate(t); if (!b) return 'Doğum tarihini gün.ay.yıl biçiminde söyler misiniz? Örneğin "yaş hesapla 15.03.1990".';
+    let y = today.getFullYear() - b.getFullYear(), mo = today.getMonth() - b.getMonth();
+    if (mo < 0 || (mo === 0 && today.getDate() < b.getDate())) { y--; mo += 12; }
+    if (today.getDate() < b.getDate()) mo = (mo + 11) % 12;
+    return y + ' yaş ' + mo + ' aylıksınız.';
+  }
+  let target = parseDate(t), label = '';
+  if (!target && /yilbasi/.test(t)) { target = new Date(today.getFullYear() + 1, 0, 1); label = 'Yılbaşına '; }
+  if (!target) return 'Hangi tarih? Örneğin "kaç gün kaldı 31.12.2026" ya da "yılbaşına kaç gün var".';
+  const n = Math.round((target - today) / 86400000);
+  return n > 0 ? (label || target.toLocaleDateString('tr-TR') + ' tarihine ') + n + ' gün var.' : n === 0 ? 'Tam da bugün.' : (label || target.toLocaleDateString('tr-TR') + ' tarihinden ') + (-n) + ' gün geçmiş.';
+}
+
+/* ---------- zamanlayıcılar ---------- */
+function saveTimers() { store.set('timers', timers.map(x => ({end: x.end, label: x.label}))); }
+function fire(obj) {
+  const i = timers.indexOf(obj); if (i >= 0) timers.splice(i, 1);
+  saveTimers(); renderTimers(); beep();
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
+  say('Efendim, ' + obj.label + ' doldu.'); notify('Jarvis', obj.label + ' doldu');
+}
+function armTimer(end, label) {
+  const obj = {end, label};
+  obj.h = setTimeout(() => fire(obj), Math.min(Math.max(end - Date.now(), 0), 2147483000));
+  timers.push(obj); saveTimers(); renderTimers(); return obj;
+}
+function ensureNotif() { try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
+function timerCmd(t) {
+  t = numWords(t.replace(/yarim saat/, '30 dakika'));
+  const m = t.match(/(\d+(?:[.,]\d+)?)\s*(saniye|sn|dakika|dk|saat)/);
+  if (m && !/\b(alarm|uyandir)\b.*\d[:.]\d\d/.test(t)) {
+    const n = parseFloat(m[1].replace(',', '.')), u = m[2];
+    const sec = n * ((u === 'saniye' || u === 'sn') ? 1 : u === 'saat' ? 3600 : 60);
+    armTimer(Date.now() + sec * 1000, m[1] + ' ' + u + ' zamanlayıcı'); ensureNotif();
+    return m[1] + ' ' + u + ' için zamanlayıcı kuruldu.';
+  }
+  const c = parseClock(t);
+  if (c) {
+    const d = new Date(); d.setHours(c.h, c.m, 0, 0);
+    if (/yarin/.test(t) || d <= new Date()) d.setDate(d.getDate() + (d <= new Date() ? 1 : 0) + (/yarin/.test(t) && d > new Date() ? 1 : 0));
+    const hh = String(c.h).padStart(2, '0') + ':' + String(c.m).padStart(2, '0');
+    armTimer(d.getTime(), 'alarm ' + hh); ensureNotif();
+    return 'Alarm ' + (d.getDate() !== new Date().getDate() ? 'yarın ' : '') + hh + ' için kuruldu. Uygulama kapalıyken çalmayabilir.';
+  }
+  return 'Süreyi söyler misiniz? Örneğin "10 dakika zamanlayıcı kur" ya da "yarın 7:30\'a alarm kur".';
+}
+
+/* ---------- içerik ---------- */
+const SITES = {youtube:'https://www.youtube.com',google:'https://www.google.com',gmail:'https://mail.google.com',harita:'https://maps.google.com',maps:'https://maps.google.com',github:'https://github.com',whatsapp:'https://web.whatsapp.com',instagram:'https://www.instagram.com',twitter:'https://x.com',spotify:'https://open.spotify.com',netflix:'https://www.netflix.com',claude:'https://claude.ai',wikipedia:'https://tr.wikipedia.org',trendyol:'https://www.trendyol.com',hepsiburada:'https://www.hepsiburada.com',tiktok:'https://www.tiktok.com',linkedin:'https://www.linkedin.com',telegram:'https://web.telegram.org',edevlet:'https://www.turkiye.gov.tr',reddit:'https://www.reddit.com'};
+const JOKES = ['Bir yapay zeka neden hiç üşümez? Çünkü her zaman bulutta çalışır.','Programcı markete gitmiş: "Bir ekmek al, yumurta varsa altı tane al." Altı ekmekle dönmüş.','Neden bilgisayar doktora gitti? Virüs kapmıştı.','Matematik kitabı neden üzgün? Çok problemi var.','Telefon neden okula gitmiş? Hücresini geliştirmek için.','Kütüphaneci kediye ne demiş? Miyav değil, sessiz olun.'];
+const QUOTES = ['Her büyük yolculuk küçük bir adımla başlar.','Bugün yapabileceğin en iyi şey, başlamak.','Düştüğün yerde kalmak yerine, bir adım daha at.','Küçük ilerlemeler de ilerlemedir.','Mükemmel olanı beklemek yerine, iyi olanı başlat.'];
+const FACTS = ['Ahtapotun üç kalbi vardır.','Venüs\'te bir gün, bir yıldan daha uzundur.','Işık, Güneş\'ten Dünya\'ya yaklaşık sekiz dakikada ulaşır.','Yetişkin bir insanın vücudunda 206 kemik bulunur.','Kutup ayısının derisi siyahtır, tüyleri ise saydam olup beyaz görünür.'];
+const PROJ = 'Şunları deneyin:\n• saat kaç / tokyo\'da saat kaç / bugün günlerden ne\n• hava durumu [şehir] / yarın / haftalık\n• namaz vakitleri / iftar ne zaman\n• dolar kaç / 100 euro kaç lira / bitcoin\n• 10 km kaç mil / 30 derece kaç fahrenheit\n• hesapla 12 çarpı 7 / 200\'ün yüzde 15\'i / karekök 144\n• 5 dakika zamanlayıcı / yarın 7:30\'a alarm / kronometre başlat\n• not al … / görev ekle … / görevlerim\n• X nedir / Y kimdir (Wikipedia)\n• neredeyim / en yakın eczane / X yol tarifi\n• youtube aç / google\'da … ara / … izle\n• zar at / yazı tura / rastgele sayı\n• yaş hesapla 15.03.1990 / yılbaşına kaç gün var\n• hızlı konuş / yavaş konuş / ekranı açık tut\n• şaka yap / motivasyon / ilginç bilgi';
+
+/* ---------- komut tablosu ---------- */
+const R = re => t => re.test(t);
+const commands = [
+  {id: 'speed', test: t => /\b(hizli|yavas|normal)\b.*\bkonus|\bkonus\w*\b.*\b(hizli|yavas)\b/.test(t), run: t => {
+    cfg.rate = /yavas/.test(t) ? 0.9 : /hizli/.test(t) ? 1.5 : 1.2; saveCfg(); syncSettings(); return 'Tamam, konuşma hızı ' + cfg.rate + '.';
+  }},
+  {id: 'mute', test: R(/(sessiz ol|sesi kapat|sesli yanit\w* kapat)/), run: () => { const s = 'Sesli yanıt kapatıldı.'; log('j', s); cfg.on = false; saveCfg(); syncSettings(); try { speechSynthesis.cancel(); } catch (e) {} return null; }},
+  {id: 'unmute', test: R(/(sesi ac|sesli yanit\w* ac|sesli konus)/), run: () => { cfg.on = true; saveCfg(); syncSettings(); return 'Sesli yanıt açıldı.'; }},
+  {id: 'hello', test: R(/^(merhaba|selam|hey|jarvis|naber|nasilsin|gunaydin|iyi gunler|iyi aksamlar|iyi geceler)/), run: () => greet() + ' efendim. Emrinizdeyim.'},
+  {id: 'who', test: R(/(sen kimsin|adin ne|kendini tanit)/), run: () => 'Ben Jarvis, kişisel asistanınız. Zaman, hava, namaz, döviz, birim çevirme, hesap, not, görev, alarm, harita ve Wikipedia işlerinde yardımcı olurum.'},
+  {id: 'help', test: R(/(yardim|neler yapabilirsin|komutlar|ozellikler)/), run: () => PROJ},
+  {id: 'stopwatch', test: R(/kronometre/), run: t => {
+    if (/(sifirla|iptal)/.test(t)) { swStart = null; return 'Kronometre sıfırlandı.'; }
+    if (/(baslat|ac|basla)/.test(t) || swStart === null) { swStart = Date.now(); return 'Kronometre başladı.'; }
+    const s = (Date.now() - swStart) / 1000; if (/(dur|bitir|durdur|kac)/.test(t)) { swStart = null; return 'Kronometre durdu: ' + fmtSec(s) + '.'; }
+    return 'Geçen süre: ' + fmtSec(s) + '.';
+  }},
+  {id: 'world', test: t => !!worldKey(t), run: t => {
+    const k = worldKey(t);
+    return k.replace(/\b\w/g, c => c.toUpperCase()) + ' saati ' + new Date().toLocaleTimeString('tr-TR', {timeZone: WORLD[k], hour: '2-digit', minute: '2-digit'}) + '.';
+  }},
+  {id: 'time', test: R(/(saat kac|saati soyle|saat ne\b|saat nedir)/), run: () => 'Saat ' + new Date().toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'}) + '.'},
+  {id: 'prayer', test: R(/(namaz|ezan|iftar|sahur|imsak vakti|imsak ne|ikindi|yatsi|ogle vakti|aksam vakti)/), run: t => prayer(t)},
+  {id: 'convert', test: t => convert(t) !== null, run: t => convert(t)},
+  {id: 'crypto', test: t => t.split(' ').some(w => COINS[w]), run: t => crypto(t)},
+  {id: 'currency', test: isCurrency, run: t => currency(t)},
+  {id: 'weather', test: R(/\b(hava|yagmur yagacak|sicaklik|kac derece)\b/), run: t => weather(t)},
+  {id: 'date', test: R(/(bugun|tarih|gunlerden|hangi gun|ayin kaci|kacinci gun)/), run: () => 'Bugün ' + new Date().toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) + '.'},
+  {id: 'daysleft', test: R(/(kac gun kaldi|kac gun var|kac gun gecti|yas hesapla|kac yasinda|yilbasi)/), run: t => daysLeft(t)},
+  {id: 'noteadd', test: (t, raw) => /\bnot\s+(al|ekle|et|yaz)\b/i.test(raw), run: (t, raw) => {
+    const txt = raw.replace(/^.*?\bnot\s+(al|ekle|et|yaz)\b[\s:,.]*/i, '').trim();
+    if (!txt) return 'Ne not alayım efendim?';
+    notes.push(txt); saveNotes(); return 'Not alındı: ' + txt;
+  }},
+  {id: 'noteread', test: R(/(notlarim|notlari oku|notlari goster)/), run: () => notes.length ? 'Notlarınız:\n' + notes.map((n, i) => (i + 1) + '. ' + n).join('\n') : 'Kayıtlı notunuz yok.'},
+  {id: 'noteclear', test: R(/(notlari sil|notlari temizle)/), run: () => { notes = []; saveNotes(); return 'Tüm notlar silindi.'; }},
+  {id: 'task', test: R(/\b(gorev|yapilacak)\w*/), run: (t, raw) => {
+    const n = (t.match(/\b\d+\b/) || [])[0];
+    if (/(ekle|\bal\b|yaz|olustur)/.test(t) && !/(tamam|bitti|yapildi)/.test(t)) {
+      const txt = raw.replace(/^.*?(g[öo]rev|yap[ıi]lacak)\w*\s*(ekle|al|yaz|oluştur)?[\s:,.]*/i, '').replace(/^(ekle|al|yaz)\s+/i, '').trim();
+      if (!txt) return 'Hangi görevi ekleyeyim?';
+      tasks.push({t: txt, d: false}); saveTasks(); return 'Görev eklendi: ' + txt;
+    }
+    if (/(hepsini|tumunu|gorevleri temizle|gorevleri sil)/.test(t)) { tasks = []; saveTasks(); return 'Tüm görevler silindi.'; }
+    if (n && tasks[n - 1]) {
+      if (/(sil|kaldir)/.test(t)) { const x = tasks.splice(n - 1, 1)[0]; saveTasks(); return 'Silindi: ' + x.t; }
+      tasks[n - 1].d = true; saveTasks(); return 'Tamamlandı: ' + tasks[n - 1].t;
+    }
+    return tasks.length ? 'Görevleriniz:\n' + tasks.map((k, i) => (i + 1) + '. ' + (k.d ? '(bitti) ' : '') + k.t).join('\n') : 'Görev listeniz boş.';
+  }},
+  {id: 'timercancel', test: R(/zamanlayici.*(iptal|sil|durdur)|(iptal|sil).*(zamanlayici|alarm)/), run: () => { timers.splice(0).forEach(x => clearTimeout(x.h)); saveTimers(); renderTimers(); return 'Zamanlayıcılar iptal edildi.'; }},
+  {id: 'timer', test: R(/(zamanlayici|sayac|alarm|geri sayim|hatirlat|uyandir)/), run: t => timerCmd(t)},
+  {id: 'phone', test: t => /(\+?90|0)?5\d{2}\D{0,2}\d{3}\D{0,2}\d{2}\D{0,2}\d{2}/.test(t.replace(/\s/g, '')) && /(ara|arama|ara$|mesaj|whatsapp)/.test(t), run: t => {
+    let d = t.replace(/\D/g, ''); d = d.replace(/^0+/, '').replace(/^90/, ''); const full = '90' + d.slice(-10);
+    if (/(whatsapp|mesaj)/.test(t)) return {text: '+' + full + ' için WhatsApp bağlantısı hazır.', open: {url: 'https://wa.me/' + full, label: 'WhatsApp\'ta aç'}};
+    return {text: '+' + full + ' aranıyor. Bağlantıya dokunun.', open: {url: 'tel:+' + full, label: '+' + full + ' ara'}};
+  }},
+  {id: 'random', test: R(/\b(zar|yazi tura|yazi mi tura mi|rastgele)\b/), run: t => {
+    if (/zar/.test(t)) return 'Zar: ' + (1 + Math.floor(Math.random() * 6)) + '.';
+    if (/yazi/.test(t)) return Math.random() < .5 ? 'Yazı.' : 'Tura.';
+    const n = (t.match(/\d+/g) || []).map(Number), lo = n.length > 1 ? Math.min(n[0], n[1]) : 1, hi = n.length > 1 ? Math.max(n[0], n[1]) : (n[0] || 100);
+    return 'Rastgele sayı: ' + (lo + Math.floor(Math.random() * (hi - lo + 1))) + '.';
+  }},
+  {id: 'percent', test: R(/\d(?:[.,]\d+)?\s*(?:un|in|nin|nun|e|a)?\s+yuzde\s*\d/), run: t => {
+    const m = t.replace(/,/g, '.').match(/(\d+(?:\.\d+)?)\s*(?:un|in|nin|nun|e|a)?\s+yuzde\s*(\d+(?:\.\d+)?)/);
+    const n = +m[1], p = +m[2];
+    if (/(ekle|zam|artir|kdv)/.test(t)) return fmt(n) + ' + yüzde ' + fmt(p) + ' = ' + fmt(n * (1 + p / 100));
+    if (/(indirim|dus|cikar)/.test(t)) return fmt(n) + ' - yüzde ' + fmt(p) + ' = ' + fmt(n * (1 - p / 100));
+    return fmt(n) + ' sayısının yüzde ' + fmt(p) + '\'i = ' + fmt(n * p / 100);
+  }},
+  {id: 'calc', test: R(/(hesapla|kac eder|karekok|uzeri|^[\d(]|\d\s*(arti|eksi|carpi|bolu|[+*/x])\s*\d)/), run: t => {
+    let e = t.replace(/hesapla|kac eder|kactir|nedir/g, ' ').replace(/carpi|kere/g, '*').replace(/arti/g, '+').replace(/eksi/g, '-').replace(/bolu/g, '/').replace(/uzeri/g, '^').replace(/,/g, '.');
+    e = numWords(e).replace(/\bx\b/g, '*');
+    const k = e.match(/karekok\w*\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:in|nin|un|nun)?\s*karekok/);
+    if (k) return 'Karekök ' + (k[1] || k[2]) + ' = ' + fmt(Math.sqrt(+(k[1] || k[2])));
+    if (!/^[\d\s+\-*/().%^]+$/.test(e)) return 'Bu işlemi anlayamadım.';
+    try { const r = calc(e); if (!isFinite(r)) return 'Sıfıra bölme olmaz efendim.'; return e.replace(/\s+/g, ' ').trim() + ' = ' + fmt(r); }
+    catch (x) { return 'Hesaplayamadım.'; }
+  }},
+  {id: 'whereami', test: R(/(neredeyim|konumum|bulundugum yer)/), run: () => whereAmI()},
+  {id: 'maps', test: R(/(yol tarifi|en yakin|yakinimda|yakinda|haritada)/), run: t => {
+    if (/yol tarifi/.test(t)) {
+      const q = t.replace(/\b(yol tarifi|bana|ver|goster|al|icin|nasil gidilir)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!q) return 'Nereye gitmek istiyorsunuz?';
+      return {text: q + ' için yol tarifi hazır.', open: {url: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q), label: q + ' yol tarifi'}};
+    }
+    const q = t.replace(/\b(en yakin|yakinimda|yakinda|nerede|bul|goster|haritada|bana)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!q) return 'Neyi arayayım?';
+    return {text: 'Haritada aranıyor: ' + q, open: {url: 'https://www.google.com/maps/search/' + encodeURIComponent(q), label: q + ' (harita)'}};
+  }},
+  {id: 'search', test: R(/\b(ara|arat|izle)\b/), run: t => {
+    const yt = /youtube|izle/.test(t);
+    const q = t.replace(/\b(youtube|google|da|de|ara|arat|izle|bana)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!q) return 'Ne arayayım efendim?';
+    return {text: (yt ? 'YouTube' : 'Google') + '\'da aranıyor: ' + q, open: {url: (yt ? 'https://www.youtube.com/results?search_query=' : 'https://www.google.com/search?q=') + encodeURIComponent(q), label: q + ' ara'}};
+  }},
+  {id: 'open', test: t => /\b(ac|git|calistir|baslat)$/.test(t) && Object.keys(SITES).some(k => t.includes(k)), run: t => {
+    const k = Object.keys(SITES).find(k => t.includes(k));
+    return {text: k + ' açılıyor.', open: {url: SITES[k], label: k + ' aç'}};
+  }},
+  {id: 'music', test: R(/\b(muzik|sarki)\b/), run: t => {
+    const q = t.replace(/\b(muzik|sarki|ac|cal|bir|bana)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return {text: 'Müzik açılıyor.', open: {url: 'https://www.youtube.com/results?search_query=' + encodeURIComponent((q + ' müzik').trim()), label: 'YouTube\'da müzik'}};
+  }},
+  {id: 'joke', test: R(/\b(saka|fikra|guldur)/), run: () => pick(JOKES)},
+  {id: 'quote', test: R(/(motivasyon|ozlu soz|ilham|moral ver)/), run: () => pick(QUOTES)},
+  {id: 'fact', test: R(/(ilginc bilgi|bana bir bilgi|bilgi soyle)/), run: () => pick(FACTS)},
+  {id: 'battery', test: R(/(\bpil\b|sarj)/), run: () => batt ? 'Pil yüzde ' + Math.round(batt.level * 100) + (batt.charging ? ', şarj oluyor.' : '.') : 'Pil bilgisine ulaşamıyorum.'},
+  {id: 'wakeon', test: R(/ekran\w*\s.*(acik tut|uyanik)/), run: () => { setWake(true); return 'Ekran açık kalacak.'; }},
+  {id: 'wakeoff', test: R(/ekran\w*\s.*(serbest|birak|normale)/), run: () => { setWake(false); return 'Ekran normal davranışa döndü.'; }},
+  {id: 'histclear', test: R(/(gecmisi (sil|temizle)|sohbeti temizle)/), run: () => { hist = []; store.set('hist', hist); $('#log').textContent = ''; return null; }},
+  {id: 'thanks', test: R(/(tesekkur|sag ol|eyvallah)/), run: () => 'Rica ederim efendim.'},
+  {id: 'wiki', test: R(/(nedir|kimdir|ne demek|nerededir|anlat|hakkinda bilgi|bilgi ver)/), run: (t, raw) => askWiki(raw)},
+];
+const route = (t, raw) => commands.find(c => { try { return c.test(t, raw || t); } catch (e) { return false; } });
+
+async function handle(raw) {
+  raw = (raw || '').trim(); if (!raw) return;
+  log('u', raw);
+  const t = fold(raw).replace(/^(hey |ey )?(jarvis|carvis|jarvi)\s*/, '').trim();
+  if (!t) { say('Dinliyorum efendim.'); return; }
+  const c = route(t, raw);
+  try {
+    let r = c ? await c.run(t, raw) : await fallback(raw);
+    if (r === null) return;
+    const o = typeof r === 'string' ? {text: r} : r;
+    say(o.text, o.spoken);
+    if (o.open) openUrl(o.open.url, o.open.label);
+    if (o.link) addLink(o.link.url, o.link.label);
+  } catch (e) {
+    say(navigator.onLine ? 'Bu isteği şu an yerine getiremedim.' : 'İnternet bağlantısı yok, bunun için çevrimiçi olmam gerekiyor.');
+  }
+}
+async function fallback(raw) {
+  const q = raw.replace(/[?.!]/g, ' ').trim();
+  if (q.length >= 2 && q.length <= 60) {
+    try { const r = await wiki(q); if (r) { const first = r.text.split(/(?<=[.!?])\s+/).slice(0, 2).join(' '); return {text: 'Bunu tam anlayamadım ama Wikipedia\'da şunu buldum. ' + r.title + ': ' + r.text, spoken: 'Wikipedia\'da şunu buldum. ' + r.title + '. ' + first, link: {url: r.url, label: 'Wikipedia: ' + r.title}}; } } catch (e) {}
+  }
+  return {text: 'Bu komutu anlayamadım. "Yardım" diyerek yapabildiklerime bakabilirsiniz.', open: {url: 'https://www.google.com/search?q=' + encodeURIComponent(q), label: 'Google\'da ara'}};
+}
+
+/* ---------- ses girişi ---------- */
+function startRec() {
+  if (!SR) { say('Bu tarayıcı ses tanımayı desteklemiyor. Chrome kullanın veya klavye mikrofonunu deneyin.'); return; }
+  if (listening) return;
+  rec = new SR(); rec.lang = 'tr-TR'; rec.continuous = always; rec.interimResults = false;
+  rec.onresult = e => {
+    if (speaking) return;
+    const txt = e.results[e.results.length - 1][0].transcript.trim();
+    if (!txt) return;
+    if (always && !/(jarvis|carvis|jarvi)/.test(fold(txt))) return;
+    handle(txt);
+  };
+  rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { always = false; syncAlways(); log('j', 'Mikrofon izni gerekli. Tarayıcı ayarlarından izin verin.', false); } };
+  rec.onend = () => { listening = false; setState(); if (always) setTimeout(startRec, 300); };
+  try { rec.start(); listening = true; setState(); } catch (e) {}
+}
+function syncAlways() { $('#always').textContent = 'Hep dinle: ' + (always ? 'açık ("Jarvis…" de)' : 'kapalı'); $('#always').classList.toggle('on', always); }
+function syncSettings() {
+  $('#voice').textContent = 'Sesli yanıt: ' + (cfg.on ? 'açık' : 'kapalı'); $('#voice').classList.toggle('on', cfg.on);
+  $('#rate').value = cfg.rate; $('#rateVal').textContent = Number(cfg.rate).toFixed(2).replace(/0$/, '');
+}
+async function setWake(on) {
+  try {
+    if (on) wakeLock = await navigator.wakeLock.request('screen');
+    else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+  $('#wake').textContent = 'Ekran açık: ' + (wakeLock ? 'açık' : 'kapalı'); $('#wake').classList.toggle('on', !!wakeLock);
+}
+
+/* ---------- başlangıç ---------- */
+function tick() {
+  const d = new Date();
+  $('#clock').textContent = d.toLocaleTimeString('tr-TR');
+  $('#dt').textContent = d.toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  $('#net').textContent = navigator.onLine ? 'Çevrimiçi' : 'Çevrimdışı';
+  if (timers.length) renderTimers();
+}
+setInterval(tick, 1000); tick(); renderNotes(); renderTasks(); renderTimers(); syncSettings();
+try { if (navigator.getBattery) navigator.getBattery().then(b => { batt = b; const u = () => $('#bat').textContent = Math.round(b.level * 100) + '%' + (b.charging ? ' ⚡' : ''); u(); b.onlevelchange = b.onchargingchange = u; }); } catch (e) {}
+$('#srs').textContent = SR ? 'Hazır' : 'Desteklenmiyor';
+if (!SR) $('#srs').className = 'warn';
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+$('#mic').onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} listening && rec ? rec.stop() : startRec(); };
+$('#always').onclick = () => {
+  always = !always; syncAlways();
+  if (always) { if (listening && rec) rec.stop(); setTimeout(startRec, 200); say('Dinlemedeyim. Bana "Jarvis" diye seslenin.'); } else if (rec) rec.stop();
+};
+$('#voice').onclick = () => { cfg.on = !cfg.on; saveCfg(); try { speechSynthesis.cancel(); } catch (e) {} syncSettings(); };
+$('#rate').oninput = e => { cfg.rate = +e.target.value; saveCfg(); syncSettings(); };
+$('#voiceSel').onchange = e => { cfg.voice = e.target.value; saveCfg(); };
+$('#testVoice').onclick = () => { const on = cfg.on; cfg.on = true; speak('Merhaba efendim, bu benim konuşma hızım.'); cfg.on = on; };
+$('#notif').onclick = () => { try { Notification.requestPermission().then(p => log('j', p === 'granted' ? 'Bildirimler açıldı.' : 'Bildirim izni verilmedi.', false)); } catch (e) { log('j', 'Bu cihaz bildirimleri desteklemiyor.', false); } };
+$('#wake').onclick = () => setWake(!wakeLock);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#wake').classList.contains('on') && !wakeLock) setWake(true); });
+const go = () => { const v = $('#inp').value; $('#inp').value = ''; handle(v); };
+$('#send').onclick = go;
+$('#inp').onkeydown = e => { if (e.key === 'Enter') go(); };
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => handle(b.dataset.q));
+
+/* kayıtlı zamanlayıcıları geri yükle */
+store.get('timers', []).forEach(x => {
+  if (x.end > Date.now()) armTimer(x.end, x.label);
+  else if (x.end > Date.now() - 6 * 3600 * 1000) log('j', 'Siz yokken dolan: ' + x.label, false);
+});
+store.set('timers', timers.map(x => ({end: x.end, label: x.label})));
+
+hist.forEach(m => log(m.c, m.t, false));
+log('j', greet() + ' efendim. Sistemler çevrimiçi. Yazabilir, 🎤 ile konuşabilir ya da "Hep dinle"yi açıp "Jarvis…" diyebilirsiniz. Yardım için "yardım" yazın.', false);
+
+/* PWA */
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
+let dip = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; $('#install').style.display = ''; });
+$('#install').onclick = async () => { if (!dip) return; dip.prompt(); await dip.userChoice; dip = null; $('#install').style.display = 'none'; };
+</script>
+</body>
+</html>
